@@ -4,10 +4,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    reviewers:
-      - dmingn
     groups:
-      dependency-updates:
+      minor-patch-updates:
         patterns:
           - "*"
         update-types:
@@ -17,10 +15,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    reviewers:
-      - dmingn
     groups:
-      dependency-updates:
+      minor-patch-updates:
         patterns:
           - "*"
         update-types:
