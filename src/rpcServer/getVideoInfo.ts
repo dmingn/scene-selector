@@ -1,23 +1,9 @@
 import { execFile, ExecFileException } from 'child_process';
 import { ffprobePath } from '../utils/ffmpeg';
+import { videoInfoFromProbe } from './videoInfoFromProbe';
 
-const parseFrameRate = (fraction: string): number | null => {
-  const parts = fraction.split('/');
-
-  if (parts.length === 2) {
-    const numerator = parseFloat(parts[0]);
-    const denominator = parseFloat(parts[1]);
-
-    if (!isNaN(numerator) && !isNaN(denominator) && denominator !== 0) {
-      return numerator / denominator;
-    }
-  }
-
-  return null;
-};
-
-export const getVideoInfo = async (videoPath: string) => {
-  return new Promise<{ frameCount: number; fps: number }>((resolve, reject) => {
+export const getVideoInfo = (videoPath: string) => {
+  return new Promise<string>((resolve, reject) => {
     execFile(
       ffprobePath,
       [
@@ -26,7 +12,11 @@ export const getVideoInfo = async (videoPath: string) => {
         '-select_streams',
         'v:0',
         '-show_entries',
-        'stream=nb_frames,r_frame_rate',
+        [
+          'stream=nb_frames,r_frame_rate,duration',
+          'stream_tags=DURATION',
+          'format=duration',
+        ].join(':'),
         '-of',
         'json',
         videoPath,
@@ -34,14 +24,11 @@ export const getVideoInfo = async (videoPath: string) => {
       (error: ExecFileException | null, stdout: string) => {
         if (error) {
           reject(error);
-        } else {
-          const data = JSON.parse(stdout);
-          resolve({
-            frameCount: parseInt(data.streams[0].nb_frames),
-            fps: parseFrameRate(data.streams[0].r_frame_rate),
-          });
+          return;
         }
+
+        resolve(stdout);
       },
     );
-  });
+  }).then((stdout) => videoInfoFromProbe(JSON.parse(stdout)));
 };
